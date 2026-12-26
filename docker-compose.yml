@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: slotwise
+      POSTGRES_PASSWORD: slotwise-dev
+      POSTGRES_DB: slotwise
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [dbdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U slotwise -d slotwise"]
+      interval: 2s
+      retries: 30
+volumes:
+  dbdata:

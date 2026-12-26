@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+
+# Native packages used here ship prebuilt binaries, so install scripts stay off.
+allowBuilds:
+  "@nestjs/core": false
+  "@parcel/watcher": false
+  "@scarf/scarf": false
+  sharp: false

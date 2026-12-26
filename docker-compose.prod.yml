@@ -1,0 +1,71 @@
+name: slotwise-prod
+
+x-api: &api
+  build: { context: ., dockerfile: apps/api/Dockerfile }
+  image: slotwise-api
+  environment:
+    NODE_ENV: production
+    APP_URL: ${APP_URL:?}
+    DATABASE_URL: postgres://slotwise_app:${DATABASE_APP_PASSWORD:?}@db:5432/slotwise
+    DATABASE_SYSTEM_URL: postgres://slotwise_system:${DATABASE_SYSTEM_PASSWORD:?}@db:5432/slotwise
+    DEMO_MODE: ${DEMO_MODE:-false}
+    BILLING_MODE: ${BILLING_MODE:?}
+    STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+    STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+    STRIPE_PRICE_STARTER: ${STRIPE_PRICE_STARTER:-}
+    STRIPE_PRICE_STUDIO: ${STRIPE_PRICE_STUDIO:-}
+    STRIPE_PRICE_CLINIC: ${STRIPE_PRICE_CLINIC:-}
+    SMTP_URL: ${SMTP_URL:-}
+    MAIL_FROM: ${MAIL_FROM:-Slotwise <no-reply@example.com>}
+    TRUST_PROXY: "1"
+
+services:
+  db:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: slotwise
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: slotwise
+    volumes: [dbdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U slotwise -d slotwise"]
+      interval: 5s
+      retries: 30
+
+  migrate:
+    <<: *api
+    command: ["node", "dist/src/migrate.js"]
+    environment:
+      DATABASE_ADMIN_URL: postgres://slotwise:${POSTGRES_PASSWORD}@db:5432/slotwise
+      DATABASE_APP_PASSWORD: ${DATABASE_APP_PASSWORD}
+      DATABASE_SYSTEM_PASSWORD: ${DATABASE_SYSTEM_PASSWORD}
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *api
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    image: slotwise-web
+    restart: unless-stopped
+    depends_on: [api]
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    depends_on: [web, api]
+
+volumes:
+  dbdata:
+  caddydata:
