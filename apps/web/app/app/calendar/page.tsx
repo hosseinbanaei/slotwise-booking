@@ -130,7 +130,7 @@ function Grid({ columns, onOpen, onCreate, onMove }: {
     Math.max(0, Math.min(1425, Math.round((first + (event.clientY - event.currentTarget.getBoundingClientRect().top) / PX - offset) / 15) * 15));
 
   return (
-    <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-white">
+    <div role="region" aria-label="Calendar grid" tabIndex={0} className="mt-3 overflow-x-auto rounded-xl border border-line bg-white">
       <div className="grid" style={{ gridTemplateColumns: `3.5rem ${columns.map((c) => `minmax(${Math.max(9, lanes(c.items).count * 5.5)}rem, 1fr)`).join(" ")}` }}>
         <span className="sticky left-0 z-10 border-b border-line bg-white" />
         {columns.map((c) => <div key={c.key} className="truncate border-b border-l border-line px-2 py-2 text-sm font-semibold">{c.title}</div>)}
