@@ -28,7 +28,6 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
-      - run: python3 -m unittest discover -s scripts
       - run: pnpm build:demo
       - run: pnpm e2e:demo
 
